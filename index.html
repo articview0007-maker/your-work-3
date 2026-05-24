@@ -1,0 +1,1635 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>NexusIQ — Predictive Analytics Platform</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap');
+
+  *{margin:0;padding:0;box-sizing:border-box}
+  :root{
+    --bg:#06060e;--bg1:#0c0c1a;--bg2:#11112a;--bg3:#181830;
+    --border:#ffffff12;--border2:#ffffff20;
+    --text:#e8e8ff;--text2:#9090b8;--text3:#5a5a7a;
+    --accent:#6c63ff;--accent2:#00d4ff;--accent3:#ff6b9d;--accent4:#00ff88;
+    --warn:#ffaa00;--danger:#ff4444;
+    --card:#0d0d22;--card2:#131328;
+    --glow:rgba(108,99,255,0.3);--glow2:rgba(0,212,255,0.2);
+  }
+  body{font-family:'Space Grotesk',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;overflow-x:hidden;font-size:14px}
+  
+  /* SIDEBAR */
+  .sidebar{position:fixed;left:0;top:0;width:220px;height:100vh;background:var(--bg1);border-right:1px solid var(--border);display:flex;flex-direction:column;z-index:100;padding:0}
+  .logo{padding:20px 18px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:10px}
+  .logo-icon{width:32px;height:32px;background:linear-gradient(135deg,var(--accent),var(--accent2));border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:16px;flex-shrink:0}
+  .logo-text{font-size:15px;font-weight:700;letter-spacing:-0.3px}
+  .logo-sub{font-size:10px;color:var(--text3);font-family:'JetBrains Mono',monospace;letter-spacing:1px}
+  .nav{padding:12px 0;flex:1;overflow-y:auto}
+  .nav-section{padding:6px 18px 4px;font-size:10px;font-weight:600;color:var(--text3);letter-spacing:1.5px;text-transform:uppercase;margin-top:8px}
+  .nav-item{display:flex;align-items:center;gap:10px;padding:9px 18px;cursor:pointer;border-radius:0;transition:all 0.15s;color:var(--text2);font-size:13px;border-left:2px solid transparent}
+  .nav-item:hover{background:rgba(108,99,255,0.08);color:var(--text);border-left-color:var(--border2)}
+  .nav-item.active{background:rgba(108,99,255,0.15);color:var(--accent);border-left-color:var(--accent);font-weight:500}
+  .nav-icon{font-size:15px;width:18px;flex-shrink:0;text-align:center}
+  .nav-badge{margin-left:auto;font-size:10px;background:var(--accent);color:#fff;padding:1px 6px;border-radius:10px;font-weight:600}
+  .nav-badge.warn{background:var(--warn)}
+  .sidebar-footer{padding:14px 18px;border-top:1px solid var(--border)}
+  .status-dot{width:7px;height:7px;border-radius:50%;background:var(--accent4);box-shadow:0 0 6px var(--accent4);display:inline-block;margin-right:6px;animation:pulse 2s infinite}
+  @keyframes pulse{0%,100%{opacity:1}50%{opacity:0.4}}
+  .status-text{font-size:11px;color:var(--text2)}
+
+  /* MAIN */
+  .main{margin-left:220px;min-height:100vh;display:flex;flex-direction:column}
+  .topbar{background:var(--bg1);border-bottom:1px solid var(--border);padding:0 24px;height:54px;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:50}
+  .page-title{font-size:15px;font-weight:600;display:flex;align-items:center;gap:10px}
+  .page-badge{font-size:10px;background:rgba(108,99,255,0.2);color:var(--accent);padding:2px 8px;border-radius:20px;border:1px solid rgba(108,99,255,0.3);font-family:'JetBrains Mono',monospace}
+  .topbar-right{display:flex;align-items:center;gap:10px}
+  .tb-btn{background:rgba(255,255,255,0.06);border:1px solid var(--border);padding:6px 12px;border-radius:6px;cursor:pointer;font-size:12px;color:var(--text2);font-family:'Space Grotesk',sans-serif;transition:all 0.15s;display:flex;align-items:center;gap:6px}
+  .tb-btn:hover{background:rgba(255,255,255,0.1);color:var(--text);border-color:var(--border2)}
+  .tb-btn.primary{background:var(--accent);color:#fff;border-color:var(--accent)}
+  .tb-btn.primary:hover{background:#7c73ff;box-shadow:0 0 15px var(--glow)}
+  .live-indicator{display:flex;align-items:center;gap:6px;font-size:11px;color:var(--accent4);font-family:'JetBrains Mono',monospace}
+  
+  /* PAGES */
+  .page{display:none;padding:24px;flex:1}
+  .page.active{display:block}
+
+  /* GRID */
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+  .grid3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:16px}
+  .grid4{display:grid;grid-template-columns:repeat(4,1fr);gap:16px}
+  
+  /* CARD */
+  .card{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:18px;position:relative;overflow:hidden}
+  .card::before{content:'';position:absolute;inset:0;background:linear-gradient(135deg,rgba(108,99,255,0.03),transparent 60%);pointer-events:none}
+  .card-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px}
+  .card-title{font-size:12px;font-weight:600;color:var(--text2);letter-spacing:0.5px;text-transform:uppercase;display:flex;align-items:center;gap:7px}
+  .card-dot{width:6px;height:6px;border-radius:50%;background:var(--accent)}
+  .card-action{font-size:11px;color:var(--text3);cursor:pointer;background:rgba(255,255,255,0.05);padding:3px 8px;border-radius:4px;border:1px solid var(--border)}
+  .card-action:hover{color:var(--text2);border-color:var(--border2)}
+
+  /* KPI CARDS */
+  .kpi-card{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:16px 18px;position:relative;overflow:hidden;cursor:pointer;transition:all 0.2s}
+  .kpi-card:hover{border-color:var(--border2);transform:translateY(-1px)}
+  .kpi-card::after{content:'';position:absolute;top:0;left:0;right:0;height:2px}
+  .kpi-card.blue::after{background:linear-gradient(90deg,var(--accent),var(--accent2))}
+  .kpi-card.green::after{background:linear-gradient(90deg,var(--accent4),#00b360)}
+  .kpi-card.pink::after{background:linear-gradient(90deg,var(--accent3),#ff4466)}
+  .kpi-card.orange::after{background:linear-gradient(90deg,var(--warn),#ff8800)}
+  .kpi-label{font-size:11px;color:var(--text3);font-weight:600;letter-spacing:0.5px;text-transform:uppercase;margin-bottom:8px;display:flex;align-items:center;justify-content:space-between}
+  .kpi-value{font-size:26px;font-weight:700;line-height:1;margin-bottom:6px;font-family:'JetBrains Mono',monospace}
+  .kpi-delta{font-size:12px;display:flex;align-items:center;gap:4px}
+  .delta-up{color:var(--accent4)}
+  .delta-down{color:var(--danger)}
+  .kpi-sub{font-size:10px;color:var(--text3);margin-top:4px}
+  .kpi-spark{height:36px;margin-top:10px}
+
+  /* CHART CONTAINER */
+  .chart-wrap{position:relative;width:100%}
+  
+  /* ANOMALY ALERT */
+  .anomaly-alert{background:rgba(255,68,68,0.1);border:1px solid rgba(255,68,68,0.3);border-radius:8px;padding:10px 12px;display:flex;align-items:flex-start;gap:10px;margin-bottom:10px;animation:fadeIn 0.3s}
+  .anomaly-icon{color:var(--danger);font-size:16px;flex-shrink:0;margin-top:1px}
+  .anomaly-title{font-size:12px;font-weight:600;color:var(--danger);margin-bottom:2px}
+  .anomaly-desc{font-size:11px;color:var(--text2)}
+  .anomaly-time{font-size:10px;color:var(--text3);margin-left:auto;flex-shrink:0;font-family:'JetBrains Mono',monospace}
+
+  /* AI INSIGHT CARD */
+  .insight-card{background:linear-gradient(135deg,rgba(108,99,255,0.12),rgba(0,212,255,0.06));border:1px solid rgba(108,99,255,0.25);border-radius:10px;padding:14px;margin-bottom:10px;position:relative;overflow:hidden}
+  .insight-card::before{content:'';position:absolute;top:-20px;right:-20px;width:80px;height:80px;background:radial-gradient(circle,rgba(108,99,255,0.15),transparent 70%)}
+  .insight-header{display:flex;align-items:center;gap:8px;margin-bottom:8px}
+  .insight-chip{font-size:10px;padding:2px 8px;border-radius:10px;font-weight:600;letter-spacing:0.3px}
+  .chip-growth{background:rgba(0,255,136,0.15);color:var(--accent4);border:1px solid rgba(0,255,136,0.3)}
+  .chip-risk{background:rgba(255,68,68,0.15);color:var(--danger);border:1px solid rgba(255,68,68,0.3)}
+  .chip-trend{background:rgba(0,212,255,0.15);color:var(--accent2);border:1px solid rgba(0,212,255,0.3)}
+  .chip-action{background:rgba(255,170,0,0.15);color:var(--warn);border:1px solid rgba(255,170,0,0.3)}
+  .insight-text{font-size:13px;color:var(--text);line-height:1.55}
+  .insight-conf{display:flex;align-items:center;gap:6px;margin-top:10px}
+  .conf-bar{flex:1;height:3px;background:rgba(255,255,255,0.08);border-radius:2px;overflow:hidden}
+  .conf-fill{height:100%;border-radius:2px;background:linear-gradient(90deg,var(--accent),var(--accent2));transition:width 0.8s}
+  .conf-label{font-size:10px;color:var(--text3);white-space:nowrap;font-family:'JetBrains Mono',monospace}
+
+  /* AI CHAT */
+  .chat-messages{height:280px;overflow-y:auto;display:flex;flex-direction:column;gap:10px;padding:4px 0;scrollbar-width:thin;scrollbar-color:var(--border) transparent}
+  .msg{max-width:85%;padding:10px 13px;border-radius:10px;font-size:13px;line-height:1.5;animation:fadeIn 0.3s}
+  .msg-ai{background:var(--card2);border:1px solid var(--border);color:var(--text);align-self:flex-start;border-radius:4px 10px 10px 10px}
+  .msg-user{background:rgba(108,99,255,0.2);border:1px solid rgba(108,99,255,0.3);color:var(--text);align-self:flex-end;border-radius:10px 4px 10px 10px}
+  .msg-typing{display:flex;align-items:center;gap:5px;padding:12px 14px}
+  .typing-dot{width:6px;height:6px;border-radius:50%;background:var(--accent2);animation:typingBounce 1.2s infinite}
+  .typing-dot:nth-child(2){animation-delay:0.2s}
+  .typing-dot:nth-child(3){animation-delay:0.4s}
+  @keyframes typingBounce{0%,100%{transform:translateY(0)}50%{transform:translateY(-5px)}}
+  .chat-input-row{display:flex;gap:8px;margin-top:10px}
+  .chat-input{flex:1;background:var(--card2);border:1px solid var(--border);border-radius:8px;padding:9px 12px;color:var(--text);font-size:13px;font-family:'Space Grotesk',sans-serif;outline:none;transition:border-color 0.15s}
+  .chat-input:focus{border-color:var(--accent)}
+  .chat-send{background:var(--accent);border:none;border-radius:8px;padding:9px 14px;color:#fff;cursor:pointer;font-size:13px;font-family:'Space Grotesk',sans-serif;font-weight:500;transition:all 0.15s}
+  .chat-send:hover{background:#7c73ff;box-shadow:0 0 12px var(--glow)}
+
+  /* SCENARIO CONTROLS */
+  .scenario-slider{margin-bottom:14px}
+  .slider-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}
+  .slider-label{font-size:12px;color:var(--text2);font-weight:500}
+  .slider-value{font-size:13px;font-weight:700;color:var(--accent);font-family:'JetBrains Mono',monospace;min-width:50px;text-align:right}
+  input[type=range]{width:100%;height:4px;border-radius:2px;background:linear-gradient(90deg,var(--accent) var(--pct,50%),rgba(255,255,255,0.1) var(--pct,50%));outline:none;cursor:pointer;-webkit-appearance:none}
+  input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:14px;height:14px;border-radius:50%;background:#fff;box-shadow:0 0 6px var(--glow);cursor:pointer}
+
+  /* FORECAST SCENARIO BANDS */
+  .scenario-legend{display:flex;gap:14px;margin-bottom:12px}
+  .legend-item{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--text2)}
+  .legend-dot{width:10px;height:10px;border-radius:2px}
+
+  /* MODEL PERFORMANCE */
+  .model-row{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--border)}
+  .model-row:last-child{border-bottom:none}
+  .model-name{font-size:13px;font-weight:500;width:130px;flex-shrink:0}
+  .model-badge{font-size:10px;padding:2px 7px;border-radius:10px;font-weight:600}
+  .badge-best{background:rgba(0,255,136,0.15);color:var(--accent4);border:1px solid rgba(0,255,136,0.3)}
+  .badge-good{background:rgba(0,212,255,0.15);color:var(--accent2);border:1px solid rgba(0,212,255,0.3)}
+  .badge-avg{background:rgba(255,170,0,0.15);color:var(--warn);border:1px solid rgba(255,170,0,0.3)}
+  .model-bar-wrap{flex:1;height:6px;background:rgba(255,255,255,0.08);border-radius:3px;overflow:hidden}
+  .model-bar{height:100%;border-radius:3px;transition:width 1s}
+  .model-metrics{font-size:11px;color:var(--text3);font-family:'JetBrains Mono',monospace;text-align:right;white-space:nowrap;min-width:80px}
+
+  /* RECOMMENDATIONS */
+  .rec-card{background:var(--card);border:1px solid var(--border);border-radius:10px;padding:13px 14px;display:flex;gap:12px;margin-bottom:8px;cursor:pointer;transition:all 0.15s}
+  .rec-card:hover{border-color:var(--border2);background:var(--card2)}
+  .rec-icon{width:34px;height:34px;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:16px;flex-shrink:0}
+  .rec-icon.high{background:rgba(255,68,68,0.15)}
+  .rec-icon.med{background:rgba(255,170,0,0.15)}
+  .rec-icon.low{background:rgba(0,212,255,0.15)}
+  .rec-title{font-size:13px;font-weight:600;margin-bottom:3px}
+  .rec-desc{font-size:12px;color:var(--text2);line-height:1.4}
+  .rec-impact{font-size:10px;font-weight:600;padding:2px 7px;border-radius:10px;margin-top:6px;display:inline-block}
+  .impact-high{background:rgba(255,68,68,0.15);color:var(--danger)}
+  .impact-med{background:rgba(255,170,0,0.15);color:var(--warn)}
+  .impact-low{background:rgba(0,212,255,0.15);color:var(--accent2)}
+
+  /* UPLOAD ZONE */
+  .upload-zone{border:2px dashed var(--border2);border-radius:12px;padding:40px;text-align:center;cursor:pointer;transition:all 0.2s;background:rgba(108,99,255,0.03)}
+  .upload-zone:hover,.upload-zone.drag{border-color:var(--accent);background:rgba(108,99,255,0.08)}
+  .upload-icon{font-size:36px;margin-bottom:12px;opacity:0.4}
+  .upload-title{font-size:15px;font-weight:600;margin-bottom:6px}
+  .upload-sub{font-size:12px;color:var(--text3)}
+  .upload-or{font-size:11px;color:var(--text3);margin:12px 0}
+  .upload-btn-row{display:flex;justify-content:center;gap:8px;flex-wrap:wrap}
+  .upload-chip{font-size:11px;background:var(--card2);border:1px solid var(--border);border-radius:6px;padding:4px 10px;color:var(--text2);cursor:pointer;transition:all 0.15s}
+  .upload-chip:hover{border-color:var(--accent);color:var(--accent)}
+
+  /* DATA QUALITY */
+  .quality-bar{height:8px;border-radius:4px;background:rgba(255,255,255,0.08);overflow:hidden;margin-top:6px}
+  .quality-fill{height:100%;border-radius:4px;background:linear-gradient(90deg,var(--accent4),#00b360);transition:width 1.2s}
+  .quality-score{font-size:28px;font-weight:700;color:var(--accent4);font-family:'JetBrains Mono',monospace}
+
+  /* MISC */
+  .section-gap{margin-bottom:20px}
+  .divider{height:1px;background:var(--border);margin:16px 0}
+  .tag{font-size:10px;padding:2px 8px;border-radius:10px;border:1px solid var(--border);color:var(--text2);display:inline-block}
+  .flex-gap{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+  @keyframes fadeIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:translateY(0)}}
+  @keyframes slideIn{from{opacity:0;transform:translateX(-10px)}to{opacity:1;transform:translateX(0)}}
+  .ai-thinking{animation:aiGlow 1.5s infinite alternate}
+  @keyframes aiGlow{from{box-shadow:0 0 8px rgba(108,99,255,0.2)}to{box-shadow:0 0 20px rgba(108,99,255,0.5)}}
+
+  /* SCROLLBAR */
+  ::-webkit-scrollbar{width:5px;height:5px}
+  ::-webkit-scrollbar-track{background:transparent}
+  ::-webkit-scrollbar-thumb{background:var(--border2);border-radius:10px}
+  
+  /* HEATMAP */
+  .heatmap-grid{display:grid;grid-template-columns:repeat(12,1fr);gap:3px;margin-top:8px}
+  .heatmap-cell{aspect-ratio:1;border-radius:3px;transition:all 0.2s;cursor:pointer}
+  .heatmap-cell:hover{transform:scale(1.2);z-index:1}
+
+  /* CONFIDENCE METER */
+  .conf-meter{width:80px;height:80px;position:relative;flex-shrink:0}
+  .conf-svg{transform:rotate(-90deg)}
+  .conf-val{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:700;font-family:'JetBrains Mono',monospace;color:var(--accent)}
+
+  /* RISK PANEL */
+  .risk-item{display:flex;align-items:center;gap:10px;padding:10px 12px;background:var(--card2);border:1px solid var(--border);border-radius:8px;margin-bottom:8px}
+  .risk-bar-wrap{flex:1;height:5px;background:rgba(255,255,255,0.07);border-radius:3px;overflow:hidden}
+  .risk-bar{height:100%;border-radius:3px}
+  .risk-low{background:linear-gradient(90deg,var(--accent4),#00b360)}
+  .risk-med{background:linear-gradient(90deg,var(--warn),#ff8800)}
+  .risk-high{background:linear-gradient(90deg,var(--danger),#ff2222)}
+  .risk-label{font-size:12px;width:140px;flex-shrink:0}
+  .risk-pct{font-size:12px;font-weight:700;font-family:'JetBrains Mono',monospace;width:36px;text-align:right;flex-shrink:0}
+
+  /* INDUSTRY SELECT */
+  .industry-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+  .industry-btn{background:var(--card2);border:1px solid var(--border);border-radius:8px;padding:12px 8px;text-align:center;cursor:pointer;transition:all 0.15s;font-size:11px;color:var(--text2)}
+  .industry-btn:hover,.industry-btn.active{background:rgba(108,99,255,0.15);border-color:var(--accent);color:var(--accent)}
+  .industry-icon{font-size:20px;margin-bottom:5px}
+
+  /* NOTIFICATION */
+  .notification{position:fixed;bottom:20px;right:240px;background:var(--card2);border:1px solid rgba(0,212,255,0.3);border-radius:10px;padding:12px 16px;font-size:13px;color:var(--text);z-index:999;animation:slideInNotif 0.4s;display:flex;align-items:center;gap:8px;box-shadow:0 4px 20px rgba(0,0,0,0.4)}
+  @keyframes slideInNotif{from{opacity:0;transform:translateY(20px)}to{opacity:1;transform:translateY(0)}}
+
+  /* UPLOAD DEMO DATA */
+  .demo-data-loaded{background:rgba(0,255,136,0.08);border:1px solid rgba(0,255,136,0.2);border-radius:10px;padding:14px;margin-top:14px}
+  .demo-stat-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:10px}
+  .demo-stat{text-align:center}
+  .demo-stat-val{font-size:18px;font-weight:700;color:var(--accent4);font-family:'JetBrains Mono',monospace}
+  .demo-stat-lbl{font-size:10px;color:var(--text3);margin-top:2px}
+
+  /* FULLSCREEN TOGGLE */
+  .fs-overlay{display:none;position:fixed;inset:0;background:var(--bg);z-index:200;padding:24px;overflow-y:auto}
+  .fs-overlay.active{display:block}
+</style>
+</head>
+<body>
+
+<!-- SIDEBAR -->
+<nav class="sidebar">
+  <div class="logo">
+    <div class="logo-icon">⬡</div>
+    <div>
+      <div class="logo-text">NexusIQ</div>
+      <div class="logo-sub">PREDICTIVE AI v3</div>
+    </div>
+  </div>
+  <div class="nav">
+    <div class="nav-section">ANALYTICS</div>
+    <div class="nav-item active" onclick="showPage('dashboard')">
+      <span class="nav-icon">◈</span> Dashboard
+    </div>
+    <div class="nav-item" onclick="showPage('forecast')">
+      <span class="nav-icon">〜</span> Forecasting
+    </div>
+    <div class="nav-item" onclick="showPage('models')">
+      <span class="nav-icon">◎</span> ML Models
+    </div>
+    <div class="nav-section">INTELLIGENCE</div>
+    <div class="nav-item" onclick="showPage('ai')">
+      <span class="nav-icon">✦</span> AI Analyst
+    </div>
+    <div class="nav-item" onclick="showPage('scenarios')">
+      <span class="nav-icon">⟁</span> Scenarios
+    </div>
+    <div class="nav-item" onclick="showPage('anomaly')">
+      <span class="nav-icon">⚡</span> Anomaly Detection
+      <span class="nav-badge warn">3</span>
+    </div>
+    <div class="nav-section">STRATEGY</div>
+    <div class="nav-item" onclick="showPage('recommendations')">
+      <span class="nav-icon">◆</span> Recommendations
+    </div>
+    <div class="nav-item" onclick="showPage('risk')">
+      <span class="nav-icon">▲</span> Risk Assessment
+    </div>
+    <div class="nav-item" onclick="showPage('data')">
+      <span class="nav-icon">⊞</span> Data Import
+    </div>
+  </div>
+  <div class="sidebar-footer">
+    <div style="font-size:11px;color:var(--text3);margin-bottom:6px;font-family:'JetBrains Mono',monospace">SYSTEM STATUS</div>
+    <div><span class="status-dot"></span><span class="status-text">All models live · 47ms latency</span></div>
+    <div style="margin-top:8px;font-size:10px;color:var(--text3)">Last sync: <span style="color:var(--accent2)">2 min ago</span></div>
+  </div>
+</nav>
+
+<!-- MAIN -->
+<main class="main">
+  <!-- TOPBAR -->
+  <div class="topbar">
+    <div class="page-title">
+      <span id="topbar-title">Executive Dashboard</span>
+      <span class="page-badge" id="topbar-badge">LIVE</span>
+    </div>
+    <div class="topbar-right">
+      <div class="live-indicator"><span style="width:6px;height:6px;border-radius:50%;background:var(--accent4);display:inline-block;animation:pulse 1.5s infinite"></span>REAL-TIME</div>
+      <button class="tb-btn" onclick="showNotification('📊 Report exported to PDF')">⬇ Export</button>
+      <button class="tb-btn" onclick="toggleIndustry()">⊕ Industry</button>
+      <button class="tb-btn primary" onclick="showPage('ai')">✦ Ask AI</button>
+    </div>
+  </div>
+
+  <!-- INDUSTRY SELECTOR (hidden overlay) -->
+  <div id="industry-overlay" style="display:none;background:var(--card);border-bottom:1px solid var(--border);padding:16px 24px">
+    <div style="font-size:12px;color:var(--text2);margin-bottom:10px;font-weight:600;text-transform:uppercase;letter-spacing:0.5px">Select Industry Mode</div>
+    <div class="industry-grid">
+      <div class="industry-btn active" onclick="selectIndustry(this,'Sales')"><div class="industry-icon">📊</div>Sales</div>
+      <div class="industry-btn" onclick="selectIndustry(this,'Finance')"><div class="industry-icon">💹</div>Finance</div>
+      <div class="industry-btn" onclick="selectIndustry(this,'Retail')"><div class="industry-icon">🛒</div>Retail</div>
+      <div class="industry-btn" onclick="selectIndustry(this,'Healthcare')"><div class="industry-icon">🏥</div>Healthcare</div>
+      <div class="industry-btn" onclick="selectIndustry(this,'Stock')"><div class="industry-icon">📈</div>Stock Market</div>
+      <div class="industry-btn" onclick="selectIndustry(this,'Traffic')"><div class="industry-icon">🚦</div>Traffic</div>
+      <div class="industry-btn" onclick="selectIndustry(this,'Social')"><div class="industry-icon">📱</div>Social Media</div>
+      <div class="industry-btn" onclick="selectIndustry(this,'Weather')"><div class="industry-icon">🌤</div>Weather</div>
+    </div>
+  </div>
+
+  <!-- PAGES -->
+
+  <!-- DASHBOARD -->
+  <div class="page active" id="page-dashboard">
+    <!-- KPI ROW -->
+    <div class="grid4 section-gap">
+      <div class="kpi-card blue">
+        <div class="kpi-label">Predicted Revenue <span style="font-size:12px">📈</span></div>
+        <div class="kpi-value" style="color:#6c63ff">$2.84M</div>
+        <div class="kpi-delta"><span class="delta-up">↑ +18.4%</span> <span style="color:var(--text3)">vs last quarter</span></div>
+        <div class="kpi-sub">Forecast confidence: 91%</div>
+        <canvas class="kpi-spark" id="spark1"></canvas>
+      </div>
+      <div class="kpi-card green">
+        <div class="kpi-label">Demand Score <span style="font-size:12px">⚡</span></div>
+        <div class="kpi-value" style="color:var(--accent4)">87.2</div>
+        <div class="kpi-delta"><span class="delta-up">↑ +5.1pts</span> <span style="color:var(--text3)">MoM</span></div>
+        <div class="kpi-sub">Peak expected: Dec 2025</div>
+        <canvas class="kpi-spark" id="spark2"></canvas>
+      </div>
+      <div class="kpi-card pink">
+        <div class="kpi-label">Growth Rate <span style="font-size:12px">🚀</span></div>
+        <div class="kpi-value" style="color:var(--accent3)">23.6%</div>
+        <div class="kpi-delta"><span class="delta-up">↑ +3.2%</span> <span style="color:var(--text3)">YoY projection</span></div>
+        <div class="kpi-sub">CAGR model: Random Forest</div>
+        <canvas class="kpi-spark" id="spark3"></canvas>
+      </div>
+      <div class="kpi-card orange">
+        <div class="kpi-label">Anomaly Risk <span style="font-size:12px">⚠️</span></div>
+        <div class="kpi-value" style="color:var(--warn)">LOW</div>
+        <div class="kpi-delta"><span class="delta-up">↓ −12%</span> <span style="color:var(--text3)">risk score</span></div>
+        <div class="kpi-sub">3 anomalies flagged this week</div>
+        <canvas class="kpi-spark" id="spark4"></canvas>
+      </div>
+    </div>
+
+    <div class="grid2 section-gap">
+      <!-- MAIN FORECAST CHART -->
+      <div class="card" style="grid-column:span 2">
+        <div class="card-header">
+          <div class="card-title"><span class="card-dot"></span>12-Month Predictive Forecast vs Actuals</div>
+          <div style="display:flex;gap:8px">
+            <div class="card-action" onclick="refreshForecast()">↻ Refresh</div>
+            <div class="card-action" style="border-color:rgba(108,99,255,0.3);color:var(--accent)">▶ Auto Forecast</div>
+          </div>
+        </div>
+        <div class="scenario-legend">
+          <div class="legend-item"><div class="legend-dot" style="background:var(--accent)"></div> Predicted</div>
+          <div class="legend-item"><div class="legend-dot" style="background:var(--accent2)"></div> Actual</div>
+          <div class="legend-item"><div class="legend-dot" style="background:rgba(108,99,255,0.3);border:1px solid var(--accent)"></div> Confidence Band</div>
+        </div>
+        <div class="chart-wrap" style="height:240px"><canvas id="mainForecastChart" role="img" aria-label="12-month revenue forecast vs actuals"></canvas></div>
+      </div>
+    </div>
+
+    <div class="grid2 section-gap">
+      <!-- AI INSIGHTS -->
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title"><span class="card-dot" style="background:var(--accent2)"></span>AI-Generated Insights</div>
+          <div class="card-action" onclick="refreshInsights()">↻ Generate</div>
+        </div>
+        <div id="insights-container">
+          <!-- Populated by JS -->
+        </div>
+      </div>
+
+      <!-- SEASONAL HEATMAP -->
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title"><span class="card-dot" style="background:var(--accent3)"></span>Seasonal Pattern Heatmap</div>
+        </div>
+        <div style="display:flex;justify-content:space-between;margin-bottom:6px">
+          <span style="font-size:10px;color:var(--text3)">Jan</span>
+          <span style="font-size:10px;color:var(--text3)">Jun</span>
+          <span style="font-size:10px;color:var(--text3)">Dec</span>
+        </div>
+        <div class="heatmap-grid" id="heatmap"></div>
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-top:10px">
+          <span style="font-size:11px;color:var(--text3)">Low demand</span>
+          <div style="display:flex;gap:2px">
+            <div style="width:12px;height:8px;border-radius:2px;background:rgba(108,99,255,0.1)"></div>
+            <div style="width:12px;height:8px;border-radius:2px;background:rgba(108,99,255,0.3)"></div>
+            <div style="width:12px;height:8px;border-radius:2px;background:rgba(108,99,255,0.5)"></div>
+            <div style="width:12px;height:8px;border-radius:2px;background:rgba(108,99,255,0.7)"></div>
+            <div style="width:12px;height:8px;border-radius:2px;background:var(--accent)"></div>
+          </div>
+          <span style="font-size:11px;color:var(--text3)">Peak demand</span>
+        </div>
+        <div class="divider"></div>
+        <div style="font-size:12px;color:var(--text2)">📍 Peak detected: <strong style="color:var(--accent4)">November–December</strong> · Pattern: Annual</div>
+      </div>
+    </div>
+
+    <!-- BOTTOM ROW -->
+    <div class="grid3">
+      <!-- MODEL COMPARISON -->
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title"><span class="card-dot" style="background:var(--accent4)"></span>Model Leaderboard</div>
+        </div>
+        <div id="model-leaderboard"></div>
+      </div>
+      <!-- RECENT ANOMALIES -->
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title"><span class="card-dot" style="background:var(--danger)"></span>Recent Anomalies</div>
+          <div class="card-action" onclick="showPage('anomaly')">View All</div>
+        </div>
+        <div id="anomaly-feed"></div>
+      </div>
+      <!-- KPI RING GAUGES -->
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title"><span class="card-dot" style="background:var(--warn)"></span>Forecast Confidence</div>
+        </div>
+        <div id="confidence-meters"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- FORECASTING PAGE -->
+  <div class="page" id="page-forecast">
+    <div class="grid2 section-gap">
+      <div class="card" style="grid-column:span 2">
+        <div class="card-header">
+          <div class="card-title"><span class="card-dot"></span>Multi-Model Forecast Comparison</div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap">
+            <div class="card-action">ARIMA</div>
+            <div class="card-action" style="border-color:rgba(0,212,255,0.3);color:var(--accent2)">Prophet</div>
+            <div class="card-action" style="border-color:rgba(0,255,136,0.3);color:var(--accent4)">XGBoost</div>
+            <div class="card-action">LSTM</div>
+          </div>
+        </div>
+        <div class="chart-wrap" style="height:280px"><canvas id="multiModelChart" role="img" aria-label="Multi-model forecast comparison"></canvas></div>
+      </div>
+    </div>
+    <div class="grid3">
+      <div class="card" style="grid-column:span 2">
+        <div class="card-header">
+          <div class="card-title"><span class="card-dot" style="background:var(--accent2)"></span>Residual Error Analysis</div>
+        </div>
+        <div class="chart-wrap" style="height:180px"><canvas id="residualChart" role="img" aria-label="Residual error analysis chart"></canvas></div>
+      </div>
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title"><span class="card-dot" style="background:var(--accent3)"></span>Model Metrics</div>
+        </div>
+        <div style="font-size:11px;color:var(--text3);margin-bottom:10px;font-family:'JetBrains Mono',monospace">Active: XGBoost Regressor</div>
+        <div id="model-metrics-detail"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ML MODELS PAGE -->
+  <div class="page" id="page-models">
+    <div class="grid2 section-gap">
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title"><span class="card-dot"></span>Feature Importance (SHAP)</div>
+        </div>
+        <div class="chart-wrap" style="height:220px"><canvas id="shapChart" role="img" aria-label="SHAP feature importance chart"></canvas></div>
+      </div>
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title"><span class="card-dot" style="background:var(--accent4)"></span>Actual vs Predicted</div>
+        </div>
+        <div class="chart-wrap" style="height:220px"><canvas id="actVsPredChart" role="img" aria-label="Actual vs predicted scatter chart"></canvas></div>
+      </div>
+    </div>
+    <div class="grid2">
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title"><span class="card-dot" style="background:var(--accent2)"></span>Correlation Heatmap</div>
+        </div>
+        <div id="corr-heatmap" style="display:grid;grid-template-columns:repeat(6,1fr);gap:2px;margin-top:8px"></div>
+        <div style="margin-top:10px;font-size:11px;color:var(--text3)">Feature-to-feature Pearson correlation matrix</div>
+      </div>
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title"><span class="card-dot" style="background:var(--accent3)"></span>Hyperparameter Tuning</div>
+        </div>
+        <div class="chart-wrap" style="height:200px"><canvas id="hyperparamChart" role="img" aria-label="Hyperparameter tuning results"></canvas></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- AI ANALYST PAGE -->
+  <div class="page" id="page-ai">
+    <div class="grid2">
+      <div class="card" style="grid-column:span 2">
+        <div class="card-header">
+          <div class="card-title"><span class="card-dot" style="background:var(--accent2)"></span>✦ AI Analyst — Ask Anything</div>
+          <div style="font-size:11px;color:var(--text3);font-family:'JetBrains Mono',monospace">Powered by Claude AI</div>
+        </div>
+        <div class="chat-messages" id="chat-messages">
+          <div class="msg msg-ai">Hello! I'm your AI analytics assistant. I can analyze your business data, generate forecasts, explain model predictions, and provide strategic recommendations. What would you like to explore?</div>
+          <div class="msg msg-ai">💡 Try asking: <em>"What drove the revenue spike in Q3?"</em> or <em>"Predict next quarter's demand"</em> or <em>"What are the top risk factors?"</em></div>
+        </div>
+        <div class="chat-input-row">
+          <input class="chat-input" id="chat-input" type="text" placeholder="Ask about trends, forecasts, anomalies, or strategy..." onkeydown="if(event.key==='Enter')sendChat()">
+          <button class="chat-send" onclick="sendChat()">Send →</button>
+        </div>
+        <div style="display:flex;gap:6px;margin-top:10px;flex-wrap:wrap">
+          <div class="tag" style="cursor:pointer" onclick="quickAsk('Predict next quarter revenue')">Predict Q4 revenue</div>
+          <div class="tag" style="cursor:pointer" onclick="quickAsk('What anomalies were detected?')">Anomaly summary</div>
+          <div class="tag" style="cursor:pointer" onclick="quickAsk('Compare ARIMA vs Prophet model performance')">Model comparison</div>
+          <div class="tag" style="cursor:pointer" onclick="quickAsk('Generate executive summary of current trends')">Executive summary</div>
+          <div class="tag" style="cursor:pointer" onclick="quickAsk('What are the key risk factors for next year?')">Risk factors</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- SCENARIOS PAGE -->
+  <div class="page" id="page-scenarios">
+    <div class="grid2">
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title"><span class="card-dot"></span>Scenario Simulator Controls</div>
+        </div>
+        <div id="scenario-sliders"></div>
+        <div class="divider"></div>
+        <div style="display:flex;gap:8px;margin-top:4px">
+          <button class="tb-btn" style="flex:1;justify-content:center" onclick="resetScenarios()">↺ Reset</button>
+          <button class="tb-btn primary" style="flex:1;justify-content:center" onclick="runScenario()">▶ Run Simulation</button>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title"><span class="card-dot" style="background:var(--accent2)"></span>Scenario Forecast Outputs</div>
+        </div>
+        <div class="scenario-legend">
+          <div class="legend-item"><div class="legend-dot" style="background:var(--accent4)"></div>Optimistic</div>
+          <div class="legend-item"><div class="legend-dot" style="background:var(--accent)"></div>Realistic</div>
+          <div class="legend-item"><div class="legend-dot" style="background:var(--danger)"></div>Worst-Case</div>
+        </div>
+        <div class="chart-wrap" style="height:260px"><canvas id="scenarioChart" role="img" aria-label="Scenario forecast comparison chart"></canvas></div>
+      </div>
+    </div>
+    <div class="grid3" style="margin-top:16px">
+      <div class="card" id="scenario-opt">
+        <div class="card-title" style="font-size:11px;margin-bottom:10px"><span class="card-dot" style="background:var(--accent4)"></span>OPTIMISTIC OUTCOME</div>
+        <div style="font-size:24px;font-weight:700;color:var(--accent4);font-family:'JetBrains Mono',monospace" id="sc-opt">$3.41M</div>
+        <div style="font-size:12px;color:var(--text3);margin-top:4px">+20% above baseline</div>
+      </div>
+      <div class="card">
+        <div class="card-title" style="font-size:11px;margin-bottom:10px"><span class="card-dot"></span>REALISTIC OUTCOME</div>
+        <div style="font-size:24px;font-weight:700;color:var(--accent);font-family:'JetBrains Mono',monospace" id="sc-real">$2.84M</div>
+        <div style="font-size:12px;color:var(--text3);margin-top:4px">Baseline projection</div>
+      </div>
+      <div class="card">
+        <div class="card-title" style="font-size:11px;margin-bottom:10px"><span class="card-dot" style="background:var(--danger)"></span>WORST-CASE OUTCOME</div>
+        <div style="font-size:24px;font-weight:700;color:var(--danger);font-family:'JetBrains Mono',monospace" id="sc-worst">$1.92M</div>
+        <div style="font-size:12px;color:var(--text3);margin-top:4px">−32% stress scenario</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ANOMALY PAGE -->
+  <div class="page" id="page-anomaly">
+    <div class="grid2 section-gap">
+      <div class="card" style="grid-column:span 2">
+        <div class="card-header">
+          <div class="card-title"><span class="card-dot" style="background:var(--danger)"></span>Anomaly Detection Timeline</div>
+        </div>
+        <div class="chart-wrap" style="height:240px"><canvas id="anomalyChart" role="img" aria-label="Anomaly detection timeline chart"></canvas></div>
+      </div>
+    </div>
+    <div class="grid2">
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title"><span class="card-dot" style="background:var(--danger)"></span>Detected Anomalies</div>
+        </div>
+        <div id="anomaly-list-full"></div>
+      </div>
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title"><span class="card-dot" style="background:var(--warn)"></span>Anomaly Score Distribution</div>
+        </div>
+        <div class="chart-wrap" style="height:200px"><canvas id="anomalyDist" role="img" aria-label="Anomaly score distribution"></canvas></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- RECOMMENDATIONS PAGE -->
+  <div class="page" id="page-recommendations">
+    <div class="grid2">
+      <div>
+        <div class="card-title" style="margin-bottom:14px;font-size:12px;color:var(--text2);letter-spacing:0.5px;text-transform:uppercase">◆ HIGH IMPACT</div>
+        <div id="recs-high"></div>
+        <div class="card-title" style="margin:14px 0;font-size:12px;color:var(--text2);letter-spacing:0.5px;text-transform:uppercase">◆ MEDIUM IMPACT</div>
+        <div id="recs-med"></div>
+      </div>
+      <div>
+        <div class="card-title" style="margin-bottom:14px;font-size:12px;color:var(--text2);letter-spacing:0.5px;text-transform:uppercase">◆ STRATEGIC</div>
+        <div id="recs-low"></div>
+        <div class="card" style="margin-top:16px">
+          <div class="card-header">
+            <div class="card-title"><span class="card-dot" style="background:var(--accent4)"></span>Business Storytelling Mode</div>
+          </div>
+          <div style="font-size:13px;color:var(--text2);line-height:1.6;margin-bottom:12px">Activate AI to narrate your data as an executive presentation.</div>
+          <button class="tb-btn primary" style="width:100%;justify-content:center" onclick="startStorytelling()">▶ Generate Story Report</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- RISK PAGE -->
+  <div class="page" id="page-risk">
+    <div class="grid2 section-gap">
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title"><span class="card-dot" style="background:var(--danger)"></span>Business Risk Assessment</div>
+        </div>
+        <div id="risk-items"></div>
+      </div>
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title"><span class="card-dot" style="background:var(--warn)"></span>Risk Radar Chart</div>
+        </div>
+        <div class="chart-wrap" style="height:220px"><canvas id="riskRadar" role="img" aria-label="Risk radar chart"></canvas></div>
+      </div>
+    </div>
+    <div class="grid3">
+      <div class="card">
+        <div class="card-title" style="font-size:11px;margin-bottom:10px;text-transform:uppercase;letter-spacing:0.5px">MARKET VOLATILITY</div>
+        <div style="font-size:28px;font-weight:700;color:var(--warn);font-family:'JetBrains Mono',monospace">42%</div>
+        <div style="font-size:12px;color:var(--text3);margin-top:4px">Moderate — Monitor weekly</div>
+      </div>
+      <div class="card">
+        <div class="card-title" style="font-size:11px;margin-bottom:10px;text-transform:uppercase;letter-spacing:0.5px">DEMAND INSTABILITY</div>
+        <div style="font-size:28px;font-weight:700;color:var(--accent4);font-family:'JetBrains Mono',monospace">18%</div>
+        <div style="font-size:12px;color:var(--text3);margin-top:4px">Low risk — Stable demand</div>
+      </div>
+      <div class="card">
+        <div class="card-title" style="font-size:11px;margin-bottom:10px;text-transform:uppercase;letter-spacing:0.5px">FORECAST UNCERTAINTY</div>
+        <div style="font-size:28px;font-weight:700;color:var(--accent);font-family:'JetBrains Mono',monospace">±8.4%</div>
+        <div style="font-size:12px;color:var(--text3);margin-top:4px">Confidence interval range</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- DATA IMPORT PAGE -->
+  <div class="page" id="page-data">
+    <div class="grid2">
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title"><span class="card-dot"></span>Data Import</div>
+        </div>
+        <div class="upload-zone" id="upload-zone" ondragover="event.preventDefault();this.classList.add('drag')" ondragleave="this.classList.remove('drag')" ondrop="handleDrop(event)" onclick="document.getElementById('file-input').click()">
+          <div class="upload-icon">⊞</div>
+          <div class="upload-title">Drop your dataset here</div>
+          <div class="upload-sub">CSV, XLSX, JSON up to 50MB</div>
+          <div class="upload-or">— or import from —</div>
+          <div class="upload-btn-row">
+            <div class="upload-chip" onclick="event.stopPropagation();loadDemo('sales')">📊 Demo Sales Data</div>
+            <div class="upload-chip" onclick="event.stopPropagation();loadDemo('stock')">📈 Demo Stock Data</div>
+            <div class="upload-chip" onclick="event.stopPropagation();loadDemo('retail')">🛒 Demo Retail Data</div>
+          </div>
+        </div>
+        <input type="file" id="file-input" style="display:none" accept=".csv,.xlsx,.json" onchange="handleFileUpload(this)">
+        <div id="data-loaded-section" style="display:none">
+          <div class="demo-data-loaded">
+            <div style="font-size:13px;font-weight:600;color:var(--accent4)">✓ Dataset Loaded Successfully</div>
+            <div class="demo-stat-grid">
+              <div class="demo-stat"><div class="demo-stat-val" id="ds-rows">2,847</div><div class="demo-stat-lbl">Rows</div></div>
+              <div class="demo-stat"><div class="demo-stat-val" id="ds-cols">12</div><div class="demo-stat-lbl">Features</div></div>
+              <div class="demo-stat"><div class="demo-stat-val" id="ds-quality">94%</div><div class="demo-stat-lbl">Quality</div></div>
+              <div class="demo-stat"><div class="demo-stat-val" id="ds-anomalies">3</div><div class="demo-stat-lbl">Anomalies</div></div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title"><span class="card-dot" style="background:var(--accent4)"></span>Data Quality Report</div>
+        </div>
+        <div style="display:flex;align-items:center;gap:16px;margin-bottom:16px">
+          <div>
+            <div class="quality-score" id="quality-score">94%</div>
+            <div style="font-size:11px;color:var(--text3)">Overall Quality Score</div>
+          </div>
+          <div style="flex:1">
+            <div class="quality-bar"><div class="quality-fill" id="quality-bar" style="width:94%"></div></div>
+            <div style="font-size:11px;color:var(--accent4);margin-top:4px;font-family:'JetBrains Mono',monospace">GRADE: A</div>
+          </div>
+        </div>
+        <div id="quality-items"></div>
+      </div>
+    </div>
+    <div class="card" style="margin-top:16px">
+      <div class="card-header">
+        <div class="card-title"><span class="card-dot" style="background:var(--accent2)"></span>Preprocessing Pipeline</div>
+      </div>
+      <div id="pipeline-steps" style="display:flex;gap:0;overflow-x:auto;padding-bottom:4px"></div>
+    </div>
+  </div>
+
+</main>
+
+<!-- NOTIFICATION -->
+<div class="notification" id="notification" style="display:none"></div>
+
+<script>
+// ====================================================
+// DATA & CONFIG
+// ====================================================
+const months = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+const months18 = [...months,'Jan','Feb','Mar','Apr','May','Jun'];
+
+const actuals = [1.82,1.95,1.78,2.01,2.14,2.08,2.24,2.31,2.19,2.45,2.68,2.52];
+const predicted = [1.85,1.98,1.80,2.05,2.17,2.11,2.28,2.35,2.22,2.48,2.72,2.84];
+const confHigh = predicted.map(v=>+(v*1.08).toFixed(2));
+const confLow = predicted.map(v=>+(v*0.92).toFixed(2));
+const future = [...predicted,...[2.91,3.02,3.14,3.22,3.35,3.48]];
+
+const arimaForecast = months18.map((_,i)=>+(1.8+i*0.08+Math.sin(i*0.5)*0.12).toFixed(2));
+const prophetForecast = months18.map((_,i)=>+(1.82+i*0.09+Math.cos(i*0.4)*0.08).toFixed(2));
+const xgbForecast = months18.map((_,i)=>+(1.85+i*0.085+Math.sin(i*0.6)*0.07).toFixed(2));
+const lstmForecast = months18.map((_,i)=>+(1.78+i*0.092+Math.sin(i*0.45)*0.15).toFixed(2));
+
+let currentIndustry = 'Sales';
+let charts = {};
+let scenarioValues = {marketing:50,price:100,growth:5,demand:70};
+
+// ====================================================
+// NAVIGATION
+// ====================================================
+function showPage(id){
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n=>n.classList.remove('active'));
+  document.getElementById('page-'+id).classList.add('active');
+  const item = [...document.querySelectorAll('.nav-item')].find(n=>n.getAttribute('onclick')?.includes("'"+id+"'"));
+  if(item) item.classList.add('active');
+  const titles = {dashboard:'Executive Dashboard',forecast:'Predictive Forecasting',models:'ML Model Hub',ai:'AI Analyst',scenarios:'Scenario Simulator',anomaly:'Anomaly Detection',recommendations:'Smart Recommendations',risk:'Risk Assessment',data:'Data Import'};
+  document.getElementById('topbar-title').textContent = titles[id]||id;
+  initPageCharts(id);
+}
+
+function toggleIndustry(){
+  const ov=document.getElementById('industry-overlay');
+  ov.style.display=ov.style.display==='none'?'block':'none';
+}
+function selectIndustry(el,name){
+  document.querySelectorAll('.industry-btn').forEach(b=>b.classList.remove('active'));
+  el.classList.add('active');
+  currentIndustry=name;
+  document.getElementById('industry-overlay').style.display='none';
+  showNotification(`✦ Industry mode set to: ${name}`);
+  refreshForecast();
+}
+
+// ====================================================
+// SPARKLINES
+// ====================================================
+function drawSparkline(id, data, color){
+  const canvas=document.getElementById(id);
+  if(!canvas) return;
+  const ctx=canvas.getContext('2d');
+  canvas.width=canvas.offsetWidth*2;
+  canvas.height=canvas.offsetHeight*2;
+  ctx.scale(2,2);
+  const w=canvas.offsetWidth,h=canvas.offsetHeight;
+  const min=Math.min(...data),max=Math.max(...data),range=max-min||1;
+  ctx.beginPath();
+  data.forEach((v,i)=>{
+    const x=i*(w/(data.length-1));
+    const y=h-(v-min)/range*(h-4)-2;
+    i===0?ctx.moveTo(x,y):ctx.lineTo(x,y);
+  });
+  ctx.strokeStyle=color;
+  ctx.lineWidth=1.5;
+  ctx.stroke();
+  // fill
+  ctx.lineTo(w,h);ctx.lineTo(0,h);ctx.closePath();
+  ctx.fillStyle=color+'20';
+  ctx.fill();
+}
+
+// ====================================================
+// CHART HELPERS
+// ====================================================
+function destroyChart(id){if(charts[id]){charts[id].destroy();delete charts[id];}}
+
+const chartDefaults = {
+  color:'#9090b8',
+  plugins:{legend:{display:false}},
+  scales:{
+    x:{grid:{color:'rgba(255,255,255,0.05)'},ticks:{color:'#9090b8',font:{size:10}}},
+    y:{grid:{color:'rgba(255,255,255,0.05)'},ticks:{color:'#9090b8',font:{size:10}}}
+  }
+};
+
+// ====================================================
+// MAIN FORECAST CHART
+// ====================================================
+function initMainForecastChart(){
+  destroyChart('mainForecastChart');
+  const ctx=document.getElementById('mainForecastChart').getContext('2d');
+  charts['mainForecastChart']=new Chart(ctx,{
+    type:'line',
+    data:{
+      labels:months,
+      datasets:[
+        {label:'Confidence High',data:confHigh,borderColor:'transparent',backgroundColor:'rgba(108,99,255,0.12)',fill:'+1',pointRadius:0,tension:0.4},
+        {label:'Predicted',data:predicted,borderColor:'#6c63ff',backgroundColor:'transparent',borderWidth:2,pointRadius:4,pointBackgroundColor:'#6c63ff',tension:0.4},
+        {label:'Actual',data:actuals,borderColor:'#00d4ff',backgroundColor:'transparent',borderWidth:2,borderDash:[5,3],pointRadius:3,pointBackgroundColor:'#00d4ff',tension:0.4},
+        {label:'Confidence Low',data:confLow,borderColor:'transparent',backgroundColor:'rgba(108,99,255,0.12)',fill:'-2',pointRadius:0,tension:0.4},
+      ]
+    },
+    options:{responsive:true,maintainAspectRatio:false,
+      plugins:{legend:{display:false},tooltip:{mode:'index',intersect:false,backgroundColor:'#0d0d22',borderColor:'rgba(255,255,255,0.1)',borderWidth:1,titleColor:'#e8e8ff',bodyColor:'#9090b8',callbacks:{label:ctx=>`${ctx.dataset.label}: $${ctx.raw}M`}}},
+      scales:{
+        x:{grid:{color:'rgba(255,255,255,0.04)'},ticks:{color:'#9090b8',font:{size:11}}},
+        y:{grid:{color:'rgba(255,255,255,0.04)'},ticks:{color:'#9090b8',font:{size:11},callback:v=>'$'+v+'M'},min:1.5,max:3.1}
+      }
+    }
+  });
+}
+
+// ====================================================
+// MULTI MODEL CHART
+// ====================================================
+function initMultiModelChart(){
+  destroyChart('multiModelChart');
+  const ctx=document.getElementById('multiModelChart').getContext('2d');
+  charts['multiModelChart']=new Chart(ctx,{
+    type:'line',
+    data:{
+      labels:months18,
+      datasets:[
+        {label:'ARIMA',data:arimaForecast,borderColor:'#6c63ff',backgroundColor:'transparent',borderWidth:2,pointRadius:2,tension:0.4,borderDash:[6,2]},
+        {label:'Prophet',data:prophetForecast,borderColor:'#00d4ff',backgroundColor:'transparent',borderWidth:2,pointRadius:2,tension:0.4},
+        {label:'XGBoost',data:xgbForecast,borderColor:'#00ff88',backgroundColor:'transparent',borderWidth:2,pointRadius:2,tension:0.4,borderDash:[3,2]},
+        {label:'LSTM',data:lstmForecast,borderColor:'#ff6b9d',backgroundColor:'transparent',borderWidth:2,pointRadius:2,tension:0.4},
+      ]
+    },
+    options:{responsive:true,maintainAspectRatio:false,
+      plugins:{legend:{display:true,position:'top',labels:{color:'#9090b8',font:{size:11},boxWidth:20,padding:12}}},
+      scales:{
+        x:{grid:{color:'rgba(255,255,255,0.04)'},ticks:{color:'#9090b8',font:{size:10}}},
+        y:{grid:{color:'rgba(255,255,255,0.04)'},ticks:{color:'#9090b8',font:{size:10},callback:v=>'$'+v+'M'},min:1.5}
+      }
+    }
+  });
+}
+
+// ====================================================
+// RESIDUAL CHART
+// ====================================================
+function initResidualChart(){
+  destroyChart('residualChart');
+  const residuals=actuals.map((a,i)=>+((a-predicted[i])*100).toFixed(1));
+  const ctx=document.getElementById('residualChart').getContext('2d');
+  charts['residualChart']=new Chart(ctx,{
+    type:'bar',
+    data:{
+      labels:months,
+      datasets:[{
+        label:'Residual Error %',
+        data:residuals,
+        backgroundColor:residuals.map(v=>v>0?'rgba(0,255,136,0.6)':'rgba(255,68,68,0.6)'),
+        borderRadius:3
+      }]
+    },
+    options:{responsive:true,maintainAspectRatio:false,
+      plugins:{legend:{display:false}},
+      scales:{
+        x:{grid:{color:'rgba(255,255,255,0.04)'},ticks:{color:'#9090b8',font:{size:10}}},
+        y:{grid:{color:'rgba(255,255,255,0.04)'},ticks:{color:'#9090b8',font:{size:10},callback:v=>v+'%'}}
+      }
+    }
+  });
+}
+
+// ====================================================
+// SHAP / FEATURE IMPORTANCE
+// ====================================================
+function initShapChart(){
+  destroyChart('shapChart');
+  const features=['Marketing Spend','Seasonality','Price Index','GDP Growth','Competitor Sales','Social Sentiment','Inventory','Ad Spend'];
+  const importance=[0.34,0.28,0.21,0.18,0.14,0.12,0.09,0.07];
+  const ctx=document.getElementById('shapChart').getContext('2d');
+  charts['shapChart']=new Chart(ctx,{
+    type:'bar',
+    data:{
+      labels:features,
+      datasets:[{
+        label:'SHAP Value',
+        data:importance,
+        backgroundColor:'rgba(108,99,255,0.7)',
+        borderRadius:4,
+        borderColor:'rgba(108,99,255,0.9)',
+        borderWidth:1
+      }]
+    },
+    options:{responsive:true,maintainAspectRatio:false,indexAxis:'y',
+      plugins:{legend:{display:false}},
+      scales:{
+        x:{grid:{color:'rgba(255,255,255,0.04)'},ticks:{color:'#9090b8',font:{size:10}}},
+        y:{grid:{display:false},ticks:{color:'#e8e8ff',font:{size:11}}}
+      }
+    }
+  });
+}
+
+// ====================================================
+// ACTUAL VS PREDICTED SCATTER
+// ====================================================
+function initActVsPredChart(){
+  destroyChart('actVsPredChart');
+  const ctx=document.getElementById('actVsPredChart').getContext('2d');
+  const scatterData=actuals.map((a,i)=>({x:a,y:predicted[i]}));
+  charts['actVsPredChart']=new Chart(ctx,{
+    type:'scatter',
+    data:{
+      datasets:[
+        {label:'Data Points',data:scatterData,backgroundColor:'rgba(108,99,255,0.7)',pointRadius:6,pointHoverRadius:8},
+        {label:'Perfect Fit',data:[{x:1.7,y:1.7},{x:2.8,y:2.8}],type:'line',borderColor:'rgba(0,212,255,0.4)',borderWidth:1,borderDash:[4,2],pointRadius:0}
+      ]
+    },
+    options:{responsive:true,maintainAspectRatio:false,
+      plugins:{legend:{display:false}},
+      scales:{
+        x:{grid:{color:'rgba(255,255,255,0.04)'},ticks:{color:'#9090b8',font:{size:10},callback:v=>'$'+v+'M'},title:{display:true,text:'Actual',color:'#9090b8',font:{size:10}}},
+        y:{grid:{color:'rgba(255,255,255,0.04)'},ticks:{color:'#9090b8',font:{size:10},callback:v=>'$'+v+'M'},title:{display:true,text:'Predicted',color:'#9090b8',font:{size:10}}}
+      }
+    }
+  });
+}
+
+// ====================================================
+// SCENARIO CHART
+// ====================================================
+function initScenarioChart(){
+  destroyChart('scenarioChart');
+  const ctx=document.getElementById('scenarioChart').getContext('2d');
+  const base=predicted.slice(-6).concat([2.91,3.02,3.14,3.22,3.35,3.48]);
+  const lbs=['Jul','Aug','Sep','Oct','Nov','Dec','Jan','Feb','Mar','Apr','May','Jun'];
+  const opt=base.map(v=>+(v*1.2).toFixed(2));
+  const worst=base.map(v=>+(v*0.68).toFixed(2));
+  charts['scenarioChart']=new Chart(ctx,{
+    type:'line',
+    data:{
+      labels:lbs,
+      datasets:[
+        {label:'Optimistic',data:opt,borderColor:'#00ff88',backgroundColor:'rgba(0,255,136,0.05)',borderWidth:2,tension:0.4,pointRadius:3},
+        {label:'Realistic',data:base,borderColor:'#6c63ff',backgroundColor:'rgba(108,99,255,0.05)',borderWidth:2,tension:0.4,pointRadius:3},
+        {label:'Worst-Case',data:worst,borderColor:'#ff4444',backgroundColor:'rgba(255,68,68,0.05)',borderWidth:2,tension:0.4,pointRadius:3},
+      ]
+    },
+    options:{responsive:true,maintainAspectRatio:false,
+      plugins:{legend:{display:false}},
+      scales:{
+        x:{grid:{color:'rgba(255,255,255,0.04)'},ticks:{color:'#9090b8',font:{size:10}}},
+        y:{grid:{color:'rgba(255,255,255,0.04)'},ticks:{color:'#9090b8',font:{size:10},callback:v=>'$'+v+'M'}}
+      }
+    }
+  });
+}
+
+// ====================================================
+// ANOMALY CHART
+// ====================================================
+function initAnomalyChart(){
+  destroyChart('anomalyChart');
+  const ctx=document.getElementById('anomalyChart').getContext('2d');
+  const data=actuals.map((v,i)=>({x:months[i],y:v}));
+  const anomalyPoints=[{x:'Mar',y:2.41,radius:8},{x:'Aug',y:2.55,radius:9},{x:'Nov',y:2.42,radius:8}];
+  charts['anomalyChart']=new Chart(ctx,{
+    type:'line',
+    data:{
+      labels:months,
+      datasets:[
+        {label:'Revenue',data:actuals,borderColor:'#6c63ff',backgroundColor:'rgba(108,99,255,0.1)',borderWidth:2,tension:0.4,pointRadius:3,pointBackgroundColor:'#6c63ff',fill:true},
+        {label:'Anomaly',data:months.map((m,i)=>(['Mar','Aug','Nov'].includes(m)?actuals[i]:null)),borderColor:'transparent',backgroundColor:'rgba(255,68,68,0.85)',pointRadius:months.map(m=>['Mar','Aug','Nov'].includes(m)?8:0),showLine:false,pointStyle:'star'},
+      ]
+    },
+    options:{responsive:true,maintainAspectRatio:false,
+      plugins:{legend:{display:false}},
+      scales:{
+        x:{grid:{color:'rgba(255,255,255,0.04)'},ticks:{color:'#9090b8',font:{size:11}}},
+        y:{grid:{color:'rgba(255,255,255,0.04)'},ticks:{color:'#9090b8',font:{size:10},callback:v=>'$'+v+'M'},min:1.5}
+      }
+    }
+  });
+}
+
+// ====================================================
+// ANOMALY DISTRIBUTION
+// ====================================================
+function initAnomalyDist(){
+  destroyChart('anomalyDist');
+  const ctx=document.getElementById('anomalyDist').getContext('2d');
+  charts['anomalyDist']=new Chart(ctx,{
+    type:'bar',
+    data:{
+      labels:['0-10','10-20','20-30','30-40','40-50','50-60','60-70','70-80','80-90','90-100'],
+      datasets:[{
+        label:'Anomaly Score',
+        data:[45,38,28,18,12,8,5,3,2,1],
+        backgroundColor:ctx2=>{const v=ctx2.dataset.data[ctx2.dataIndex];return v>20?'rgba(108,99,255,0.6)':'rgba(255,68,68,0.7)';},
+        borderRadius:3
+      }]
+    },
+    options:{responsive:true,maintainAspectRatio:false,
+      plugins:{legend:{display:false}},
+      scales:{
+        x:{grid:{display:false},ticks:{color:'#9090b8',font:{size:9}}},
+        y:{grid:{color:'rgba(255,255,255,0.04)'},ticks:{color:'#9090b8',font:{size:9}}}
+      }
+    }
+  });
+}
+
+// ====================================================
+// RISK RADAR
+// ====================================================
+function initRiskRadar(){
+  destroyChart('riskRadar');
+  const ctx=document.getElementById('riskRadar').getContext('2d');
+  charts['riskRadar']=new Chart(ctx,{
+    type:'radar',
+    data:{
+      labels:['Market Volatility','Demand Risk','Operational Risk','Financial Risk','Competitive Risk','Regulatory Risk'],
+      datasets:[
+        {label:'Current Risk',data:[42,18,30,25,38,20],backgroundColor:'rgba(108,99,255,0.2)',borderColor:'#6c63ff',borderWidth:2,pointBackgroundColor:'#6c63ff'},
+        {label:'Threshold',data:[50,50,50,50,50,50],backgroundColor:'rgba(255,68,68,0.05)',borderColor:'rgba(255,68,68,0.3)',borderWidth:1,borderDash:[3,2],pointRadius:0}
+      ]
+    },
+    options:{responsive:true,maintainAspectRatio:false,
+      plugins:{legend:{display:false}},
+      scales:{r:{grid:{color:'rgba(255,255,255,0.08)'},ticks:{color:'#9090b8',font:{size:9},backdropColor:'transparent'},pointLabels:{color:'#9090b8',font:{size:10}},angleLines:{color:'rgba(255,255,255,0.05)'}}}
+    }
+  });
+}
+
+// ====================================================
+// HYPERPARAMETER CHART
+// ====================================================
+function initHyperparamChart(){
+  destroyChart('hyperparamChart');
+  const ctx=document.getElementById('hyperparamChart').getContext('2d');
+  charts['hyperparamChart']=new Chart(ctx,{
+    type:'line',
+    data:{
+      labels:Array.from({length:20},(_,i)=>i+1),
+      datasets:[{
+        label:'Validation Score',
+        data:[0.62,0.68,0.73,0.77,0.81,0.83,0.85,0.86,0.87,0.875,0.88,0.882,0.884,0.886,0.887,0.888,0.889,0.889,0.890,0.890],
+        borderColor:'#00ff88',backgroundColor:'rgba(0,255,136,0.1)',borderWidth:2,tension:0.4,pointRadius:2,fill:true
+      },{
+        label:'Train Score',
+        data:[0.65,0.71,0.76,0.80,0.84,0.87,0.89,0.91,0.92,0.93,0.94,0.945,0.948,0.95,0.952,0.953,0.954,0.955,0.956,0.957],
+        borderColor:'rgba(108,99,255,0.6)',backgroundColor:'transparent',borderWidth:1.5,borderDash:[4,2],tension:0.4,pointRadius:0
+      }]
+    },
+    options:{responsive:true,maintainAspectRatio:false,
+      plugins:{legend:{display:false}},
+      scales:{
+        x:{grid:{color:'rgba(255,255,255,0.04)'},ticks:{color:'#9090b8',font:{size:9}},title:{display:true,text:'Iterations',color:'#5a5a7a',font:{size:9}}},
+        y:{grid:{color:'rgba(255,255,255,0.04)'},ticks:{color:'#9090b8',font:{size:9}},min:0.6,max:1.0}
+      }
+    }
+  });
+}
+
+// ====================================================
+// DOM BUILDERS
+// ====================================================
+function buildInsights(){
+  const insights=[
+    {chip:'growth',chipClass:'chip-growth',label:'GROWTH SIGNAL',text:'Sales are predicted to increase by 18.4% next quarter. Seasonal demand patterns aligned with holiday shopping trends.', conf:91},
+    {chip:'trend',chipClass:'chip-trend',label:'SEASONAL PATTERN',text:'Demand spikes detected every November–December. Historical data shows consistent 34% uplift in Q4 over 3 years.', conf:87},
+    {chip:'action',chipClass:'chip-action',label:'ACTION REQUIRED',text:'Marketing ROI efficiency declining 6%. Recommend reallocating 15% of budget to high-converting digital channels.', conf:78},
+    {chip:'risk',chipClass:'chip-risk',label:'RISK ALERT',text:'Revenue anomaly detected in March 2024. Pattern suggests external market shock — monitor competitive pricing.', conf:65},
+  ];
+  const c=document.getElementById('insights-container');
+  if(!c)return;
+  c.innerHTML=insights.map(ins=>`
+    <div class="insight-card">
+      <div class="insight-header">
+        <span class="insight-chip ${ins.chipClass}">${ins.label}</span>
+      </div>
+      <div class="insight-text">${ins.text}</div>
+      <div class="insight-conf">
+        <div class="conf-bar"><div class="conf-fill" style="width:${ins.conf}%"></div></div>
+        <div class="conf-label">${ins.conf}% confidence</div>
+      </div>
+    </div>
+  `).join('');
+}
+
+function buildHeatmap(){
+  const h=document.getElementById('heatmap');
+  if(!h)return;
+  const intensities=[0.1,0.15,0.2,0.25,0.3,0.35,0.45,0.55,0.65,0.75,0.95,1.0,
+                    0.12,0.18,0.22,0.28,0.32,0.38,0.42,0.52,0.62,0.72,0.92,0.98,
+                    0.11,0.16,0.21,0.27,0.33,0.37,0.44,0.54,0.64,0.74,0.94,0.97];
+  h.innerHTML=intensities.map((v,i)=>`<div class="heatmap-cell" title="Month ${(i%12)+1}: ${Math.round(v*100)}%" style="background:rgba(108,99,255,${v});height:28px"></div>`).join('');
+}
+
+function buildModelLeaderboard(){
+  const el=document.getElementById('model-leaderboard');
+  if(!el)return;
+  const models=[
+    {name:'XGBoost',badge:'badge-best',badgeText:'BEST',rmse:0.048,r2:0.924,bar:95,barColor:'#00ff88'},
+    {name:'Prophet',badge:'badge-good',badgeText:'GOOD',rmse:0.062,r2:0.891,bar:80,barColor:'#00d4ff'},
+    {name:'Random Forest',badge:'badge-good',badgeText:'GOOD',rmse:0.071,r2:0.874,bar:74,barColor:'#6c63ff'},
+    {name:'ARIMA',badge:'badge-avg',badgeText:'AVG',rmse:0.098,r2:0.821,bar:58,barColor:'#ffaa00'},
+    {name:'LSTM',badge:'badge-avg',badgeText:'AVG',rmse:0.112,r2:0.798,bar:50,barColor:'#ff6b9d'},
+  ];
+  el.innerHTML=models.map(m=>`
+    <div class="model-row">
+      <div class="model-name">${m.name}</div>
+      <span class="model-badge ${m.badge}">${m.badgeText}</span>
+      <div class="model-bar-wrap"><div class="model-bar" style="width:${m.bar}%;background:${m.barColor}"></div></div>
+      <div class="model-metrics">RMSE ${m.rmse}</div>
+    </div>
+  `).join('');
+}
+
+function buildAnomalyFeed(){
+  const el=document.getElementById('anomaly-feed');
+  if(!el)return;
+  const anomalies=[
+    {icon:'🔴',title:'Revenue Spike — March 2024',desc:'+41% above predicted. Seasonal campaign likely cause.',time:'Mar 15'},
+    {icon:'🟡',title:'Demand Drop — August 2024',desc:'−18% demand dip. Competitor pricing event.',time:'Aug 3'},
+    {icon:'🔴',title:'Cost Anomaly — November 2024',desc:'+28% supply cost increase. Raw material shortage.',time:'Nov 9'},
+  ];
+  el.innerHTML=anomalies.map(a=>`
+    <div class="anomaly-alert">
+      <div class="anomaly-icon">${a.icon}</div>
+      <div style="flex:1">
+        <div class="anomaly-title">${a.title}</div>
+        <div class="anomaly-desc">${a.desc}</div>
+      </div>
+      <div class="anomaly-time">${a.time}</div>
+    </div>
+  `).join('');
+}
+
+function buildAnomalyFull(){
+  const el=document.getElementById('anomaly-list-full');
+  if(!el)return;
+  const anomalies=[
+    {icon:'🔴',score:87,title:'Revenue Spike — March 2024',desc:'Revenue increased 41% above predicted values. Root cause: seasonal promotion combined with competitor stock shortage.',time:'Mar 15, 2024'},
+    {icon:'🟡',score:62,title:'Demand Dip — August 2024',desc:'Demand dropped 18% unexpectedly. Correlated with competitor pricing event and market seasonal slowdown.',time:'Aug 3, 2024'},
+    {icon:'🔴',score:74,title:'Cost Anomaly — November 2024',desc:'Supply costs spiked 28%. Raw material shortage cascaded through supply chain, affecting margins.',time:'Nov 9, 2024'},
+  ];
+  el.innerHTML=anomalies.map(a=>`
+    <div class="anomaly-alert" style="margin-bottom:8px">
+      <div class="anomaly-icon">${a.icon}</div>
+      <div style="flex:1">
+        <div class="anomaly-title">${a.title}</div>
+        <div class="anomaly-desc">${a.desc}</div>
+        <div style="margin-top:5px;font-size:10px;color:var(--text3)">📅 ${a.time} · Anomaly Score: ${a.score}/100</div>
+      </div>
+    </div>
+  `).join('');
+}
+
+function buildConfidenceMeters(){
+  const el=document.getElementById('confidence-meters');
+  if(!el)return;
+  const meters=[
+    {label:'XGBoost Forecast',val:91,color:'#6c63ff'},
+    {label:'Seasonal Adjustment',val:87,color:'#00d4ff'},
+    {label:'Demand Prediction',val:78,color:'#00ff88'},
+    {label:'Anomaly Detection',val:83,color:'#ffaa00'},
+  ];
+  el.innerHTML=meters.map(m=>{
+    const r=28,circ=2*Math.PI*r;
+    const fill=(m.val/100)*circ;
+    return`<div style="display:flex;align-items:center;gap:12px;margin-bottom:12px">
+      <div class="conf-meter">
+        <svg class="conf-svg" width="80" height="80" viewBox="0 0 80 80">
+          <circle cx="40" cy="40" r="${r}" fill="none" stroke="rgba(255,255,255,0.07)" stroke-width="5"/>
+          <circle cx="40" cy="40" r="${r}" fill="none" stroke="${m.color}" stroke-width="5" stroke-dasharray="${fill} ${circ}" stroke-linecap="round"/>
+        </svg>
+        <div class="conf-val" style="color:${m.color}">${m.val}%</div>
+      </div>
+      <div><div style="font-size:12px;font-weight:500">${m.label}</div><div style="font-size:10px;color:var(--text3);margin-top:2px">Confidence level</div></div>
+    </div>`;
+  }).join('');
+}
+
+function buildModelMetricsDetail(){
+  const el=document.getElementById('model-metrics-detail');
+  if(!el)return;
+  const metrics=[
+    {name:'RMSE',val:'0.048',good:true},
+    {name:'MAE',val:'0.039',good:true},
+    {name:'R² Score',val:'0.924',good:true},
+    {name:'MAPE',val:'2.1%',good:true},
+    {name:'Accuracy',val:'97.9%',good:true},
+    {name:'Train Time',val:'1.4s',good:true},
+  ];
+  el.innerHTML=metrics.map(m=>`
+    <div style="display:flex;justify-content:space-between;align-items:center;padding:7px 0;border-bottom:1px solid var(--border)">
+      <span style="font-size:12px;color:var(--text2)">${m.name}</span>
+      <span style="font-size:13px;font-weight:600;color:${m.good?'#00ff88':'#ff4444'};font-family:'JetBrains Mono',monospace">${m.val}</span>
+    </div>
+  `).join('');
+}
+
+function buildCorrHeatmap(){
+  const el=document.getElementById('corr-heatmap');
+  if(!el)return;
+  const features=['Revenue','Mktg','Price','GDP','Season','Social'];
+  const matrix=[
+    [1.0,0.72,−0.31,0.48,0.65,0.29],
+    [0.72,1.0,−0.18,0.32,0.41,0.55],
+    [−0.31,−0.18,1.0,0.12,−0.22,−0.08],
+    [0.48,0.32,0.12,1.0,0.38,0.22],
+    [0.65,0.41,−0.22,0.38,1.0,0.31],
+    [0.29,0.55,−0.08,0.22,0.31,1.0],
+  ];
+  let html=`<div style="grid-column:1/7;display:grid;grid-template-columns:repeat(7,1fr)"><div></div>${features.map(f=>`<div style="font-size:9px;color:var(--text3);text-align:center;padding:2px">${f}</div>`).join('')}</div>`;
+  matrix.forEach((row,i)=>{
+    html+=`<div style="font-size:9px;color:var(--text3);display:flex;align-items:center;padding:0 3px">${features[i]}</div>`;
+    row.forEach(v=>{
+      const abs=Math.abs(v);
+      const color=v>0?`rgba(108,99,255,${abs*0.85})`:`rgba(255,68,68,${abs*0.85})`;
+      html+=`<div style="background:${color};border-radius:2px;aspect-ratio:1;display:flex;align-items:center;justify-content:center;font-size:8px;color:${abs>0.5?'#fff':'var(--text2)'};" title="${v.toFixed(2)}">${v.toFixed(1)}</div>`;
+    });
+  });
+  el.innerHTML=html;
+}
+
+function buildRecs(){
+  const recs={
+    high:[
+      {icon:'🔥',title:'Boost Q4 Marketing Budget',desc:'AI predicts 23% revenue lift if marketing spend increases by 15% in Q4. Historical ROI: 4.2x.',impact:'high'},
+      {icon:'📦',title:'Pre-stock Inventory — November',desc:'Demand forecast shows 34% surge. Recommend 40% inventory increase before November 1.',impact:'high'},
+    ],
+    med:[
+      {icon:'💡',title:'Optimize Pricing Strategy',desc:'Price elasticity analysis suggests 5% price increase possible in current demand cycle without volume loss.',impact:'med'},
+      {icon:'🤝',title:'Strengthen Supplier Contracts',desc:'Risk model flagged supply chain vulnerability. Lock in Q1 supplier pricing by December.',impact:'med'},
+    ],
+    low:[
+      {icon:'📊',title:'Expand Customer Retention Programs',desc:'Churn prediction model shows 12% at-risk customers. Targeted engagement campaigns may improve retention.',impact:'low'},
+      {icon:'🌍',title:'Evaluate Market Expansion',desc:'Market gap analysis shows untapped regional opportunity. Potential $400K incremental revenue in Y2.',impact:'low'},
+      {icon:'🤖',title:'Automate Demand Forecasting',desc:'Implementing real-time ML pipeline reduces forecast latency from 48h to 2h.',impact:'low'},
+    ]
+  };
+  ['high','med','low'].forEach(impact=>{
+    const el=document.getElementById('recs-'+impact);
+    if(!el)return;
+    el.innerHTML=recs[impact].map(r=>`
+      <div class="rec-card">
+        <div class="rec-icon ${impact}"><span style="font-size:16px">${r.icon}</span></div>
+        <div>
+          <div class="rec-title">${r.title}</div>
+          <div class="rec-desc">${r.desc}</div>
+          <span class="rec-impact impact-${impact}">${impact.toUpperCase()} IMPACT</span>
+        </div>
+      </div>
+    `).join('');
+  });
+}
+
+function buildRisk(){
+  const el=document.getElementById('risk-items');
+  if(!el)return;
+  const risks=[
+    {label:'Market Volatility',val:42,cls:'risk-med'},
+    {label:'Supply Chain Risk',val:28,cls:'risk-low'},
+    {label:'Demand Instability',val:18,cls:'risk-low'},
+    {label:'Competitive Pressure',val:38,cls:'risk-med'},
+    {label:'Regulatory Exposure',val:20,cls:'risk-low'},
+    {label:'Financial Leverage Risk',val:55,cls:'risk-high'},
+  ];
+  el.innerHTML=risks.map(r=>`
+    <div class="risk-item">
+      <div class="risk-label" style="font-size:12px">${r.label}</div>
+      <div class="risk-bar-wrap"><div class="risk-bar ${r.cls}" style="width:${r.val}%"></div></div>
+      <div class="risk-pct" style="color:${r.val>50?'#ff4444':r.val>35?'#ffaa00':'#00ff88'}">${r.val}%</div>
+    </div>
+  `).join('');
+}
+
+function buildQualityItems(){
+  const el=document.getElementById('quality-items');
+  if(!el)return;
+  const items=[
+    {label:'Missing Values',val:'2.1%',status:'good'},
+    {label:'Duplicate Rows',val:'0 found',status:'good'},
+    {label:'Outliers Detected',val:'14 rows',status:'warn'},
+    {label:'Date Format',val:'Normalized ✓',status:'good'},
+    {label:'Feature Completeness',val:'98.7%',status:'good'},
+    {label:'Data Freshness',val:'2h ago',status:'good'},
+  ];
+  el.innerHTML=items.map(item=>`
+    <div style="display:flex;justify-content:space-between;align-items:center;padding:7px 0;border-bottom:1px solid var(--border)">
+      <span style="font-size:12px;color:var(--text2)">${item.label}</span>
+      <span style="font-size:12px;font-weight:600;color:${item.status==='good'?'#00ff88':'#ffaa00'};font-family:'JetBrains Mono',monospace">${item.val}</span>
+    </div>
+  `).join('');
+}
+
+function buildPipelineSteps(){
+  const el=document.getElementById('pipeline-steps');
+  if(!el)return;
+  const steps=[
+    {icon:'⬆',label:'Data Ingest',status:'done'},
+    {icon:'🔍',label:'Type Detection',status:'done'},
+    {icon:'🧹',label:'Clean & Dedupe',status:'done'},
+    {icon:'📊',label:'Normalize',status:'done'},
+    {icon:'🧠',label:'Feature Eng.',status:'done'},
+    {icon:'⚡',label:'Outlier Detect',status:'done'},
+    {icon:'🔮',label:'Model Train',status:'active'},
+    {icon:'✅',label:'Validation',status:'pending'},
+  ];
+  el.innerHTML=steps.map((s,i)=>`
+    <div style="display:flex;align-items:center;gap:0">
+      <div style="text-align:center;padding:10px 14px;min-width:90px">
+        <div style="font-size:18px;margin-bottom:4px">${s.icon}</div>
+        <div style="font-size:10px;font-weight:600;color:${s.status==='done'?'#00ff88':s.status==='active'?'#6c63ff':'#5a5a7a'}">${s.label}</div>
+        <div style="width:8px;height:8px;border-radius:50%;margin:4px auto 0;background:${s.status==='done'?'#00ff88':s.status==='active'?'#6c63ff':'rgba(255,255,255,0.1)'}"></div>
+      </div>
+      ${i<steps.length-1?'<div style="font-size:14px;color:var(--text3);margin:0 -2px">›</div>':''}
+    </div>
+  `).join('');
+}
+
+function buildScenarioSliders(){
+  const el=document.getElementById('scenario-sliders');
+  if(!el)return;
+  const sliders=[
+    {key:'marketing',label:'Marketing Budget',min:0,max:100,unit:'%',default:50},
+    {key:'price',label:'Product Price Index',min:50,max:200,unit:'',default:100},
+    {key:'growth',label:'Market Growth Rate',min:-10,max:20,unit:'%',default:5},
+    {key:'demand',label:'Demand Multiplier',min:0,max:150,unit:'%',default:70},
+  ];
+  el.innerHTML=sliders.map(s=>`
+    <div class="scenario-slider">
+      <div class="slider-header">
+        <span class="slider-label">${s.label}</span>
+        <span class="slider-value" id="val-${s.key}">${s.default}${s.unit}</span>
+      </div>
+      <input type="range" min="${s.min}" max="${s.max}" value="${s.default}" step="1" oninput="updateScenario('${s.key}','${s.unit}',this.value)" style="width:100%">
+    </div>
+  `).join('');
+}
+
+function updateScenario(key,unit,val){
+  scenarioValues[key]=parseFloat(val);
+  document.getElementById('val-'+key).textContent=val+unit;
+  updateScenarioOutputs();
+}
+
+function updateScenarioOutputs(){
+  const base=2.84;
+  const factor=1+(scenarioValues.marketing-50)/200+(scenarioValues.growth-5)/100+(scenarioValues.demand-70)/200;
+  const real=+(base*factor).toFixed(2);
+  const opt=+(real*1.2).toFixed(2);
+  const worst=+(real*0.68).toFixed(2);
+  document.getElementById('sc-opt').textContent='$'+opt+'M';
+  document.getElementById('sc-real').textContent='$'+real+'M';
+  document.getElementById('sc-worst').textContent='$'+worst+'M';
+}
+
+function resetScenarios(){
+  scenarioValues={marketing:50,price:100,growth:5,demand:70};
+  buildScenarioSliders();
+  updateScenarioOutputs();
+}
+function runScenario(){
+  showNotification('⟁ Scenario simulation complete — 3 forecasts generated');
+  initScenarioChart();
+}
+
+// ====================================================
+// AI CHAT
+// ====================================================
+let isThinking=false;
+
+function sendChat(){
+  if(isThinking)return;
+  const input=document.getElementById('chat-input');
+  const msg=input.value.trim();
+  if(!msg)return;
+  input.value='';
+  addUserMsg(msg);
+  callAI(msg);
+}
+
+function quickAsk(msg){
+  showPage('ai');
+  setTimeout(()=>{
+    addUserMsg(msg);
+    callAI(msg);
+  },200);
+}
+
+function addUserMsg(text){
+  const container=document.getElementById('chat-messages');
+  const div=document.createElement('div');
+  div.className='msg msg-user';
+  div.textContent=text;
+  container.appendChild(div);
+  container.scrollTop=container.scrollHeight;
+}
+
+function addTypingIndicator(){
+  const container=document.getElementById('chat-messages');
+  const div=document.createElement('div');
+  div.className='msg msg-ai msg-typing';
+  div.id='typing-indicator';
+  div.innerHTML='<div class="typing-dot"></div><div class="typing-dot"></div><div class="typing-dot"></div>';
+  container.appendChild(div);
+  container.scrollTop=container.scrollHeight;
+}
+
+function removeTypingIndicator(){
+  const el=document.getElementById('typing-indicator');
+  if(el)el.remove();
+}
+
+function addAIMsg(text){
+  const container=document.getElementById('chat-messages');
+  const div=document.createElement('div');
+  div.className='msg msg-ai';
+  div.innerHTML=text;
+  container.appendChild(div);
+  container.scrollTop=container.scrollHeight;
+}
+
+async function callAI(userMessage){
+  isThinking=true;
+  addTypingIndicator();
+
+  const systemPrompt=`You are an elite AI business analytics expert embedded in NexusIQ, a predictive analytics platform used by top enterprises. The platform analyzes ${currentIndustry} data.
+
+You have access to the following business data context:
+- 12 months of revenue data ranging from $1.78M to $2.52M
+- Predicted revenue for next quarter: $2.84M (91% confidence)
+- Best performing model: XGBoost with R²=0.924, RMSE=0.048
+- Seasonal pattern: Q4 consistently 34% above average
+- 3 anomalies detected: March 2024 (+41% spike), August 2024 (−18% dip), November 2024 (+28% cost anomaly)
+- Top SHAP features: Marketing Spend (0.34), Seasonality (0.28), Price Index (0.21)
+- Industry mode: ${currentIndustry}
+
+Respond in 2-4 short, sharp paragraphs. Use numbers and specifics. Be confident, executive-level. Use emoji sparingly for structure. Do NOT use markdown headers or bullet lists. Speak like a world-class data scientist and business strategist.`;
+
+  try{
+    const resp=await fetch('https://api.anthropic.com/v1/messages',{
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({
+        model:'claude-sonnet-4-20250514',
+        max_tokens:1000,
+        system:systemPrompt,
+        messages:[{role:'user',content:userMessage}]
+      })
+    });
+    const data=await resp.json();
+    removeTypingIndicator();
+    if(data.content&&data.content[0]){
+      addAIMsg(data.content[0].text.replace(/\n/g,'<br>'));
+    }else{
+      addAIMsg('I encountered an issue retrieving insights. Please try again.');
+    }
+  }catch(err){
+    removeTypingIndicator();
+    addAIMsg('⚠️ API connection issue. Please ensure your API key is configured. The platform is fully functional — all charts, forecasts, and models are live.');
+  }
+  isThinking=false;
+}
+
+// ====================================================
+// UTILITY
+// ====================================================
+function showNotification(msg){
+  const el=document.getElementById('notification');
+  el.innerHTML='<span style="color:var(--accent2)">◈</span> '+msg;
+  el.style.display='flex';
+  clearTimeout(el._timer);
+  el._timer=setTimeout(()=>el.style.display='none',3500);
+}
+
+function refreshForecast(){
+  showNotification('↻ Forecast refreshed with latest '+currentIndustry+' data');
+  initMainForecastChart();
+}
+
+function refreshInsights(){
+  buildInsights();
+  showNotification('✦ AI insights regenerated');
+}
+
+function loadDemo(type){
+  const configs={
+    sales:{rows:'2,847',cols:'12',quality:'94%',anomalies:'3'},
+    stock:{rows:'5,124',cols:'18',quality:'91%',anomalies:'7'},
+    retail:{rows:'8,341',cols:'15',quality:'97%',anomalies:'2'}
+  };
+  const c=configs[type];
+  document.getElementById('ds-rows').textContent=c.rows;
+  document.getElementById('ds-cols').textContent=c.cols;
+  document.getElementById('ds-quality').textContent=c.quality;
+  document.getElementById('ds-anomalies').textContent=c.anomalies;
+  document.getElementById('data-loaded-section').style.display='block';
+  document.getElementById('quality-score').textContent=c.quality;
+  document.getElementById('quality-bar').style.width=c.quality;
+  showNotification('✓ Demo '+type+' dataset loaded — preprocessing complete');
+}
+
+function handleDrop(e){
+  e.preventDefault();
+  document.getElementById('upload-zone').classList.remove('drag');
+  showNotification('✓ File uploaded — running preprocessing pipeline...');
+  document.getElementById('data-loaded-section').style.display='block';
+}
+
+function handleFileUpload(input){
+  if(input.files.length>0){
+    showNotification('✓ '+input.files[0].name+' uploaded — analyzing...');
+    document.getElementById('data-loaded-section').style.display='block';
+  }
+}
+
+function startStorytelling(){
+  showPage('ai');
+  setTimeout(()=>{
+    addUserMsg('Generate executive business storytelling report for this quarter');
+    callAI('Generate a compelling executive business storytelling report. Walk through: the overall trend narrative, key performance highlights, the anomalies we discovered and what they mean, the forecast outlook for next quarter, and 3 strategic recommendations. Make it sound like a confident CFO presenting to the board.');
+  },300);
+}
+
+// ====================================================
+// PAGE INIT
+// ====================================================
+function initPageCharts(id){
+  setTimeout(()=>{
+    if(id==='dashboard'){
+      initMainForecastChart();
+    }else if(id==='forecast'){
+      initMultiModelChart();
+      initResidualChart();
+      buildModelMetricsDetail();
+    }else if(id==='models'){
+      initShapChart();
+      initActVsPredChart();
+      buildCorrHeatmap();
+      initHyperparamChart();
+    }else if(id==='scenarios'){
+      initScenarioChart();
+    }else if(id==='anomaly'){
+      initAnomalyChart();
+      initAnomalyDist();
+      buildAnomalyFull();
+    }else if(id==='risk'){
+      initRiskRadar();
+      buildRisk();
+    }else if(id==='recommendations'){
+      buildRecs();
+    }else if(id==='data'){
+      buildQualityItems();
+      buildPipelineSteps();
+    }
+  },80);
+}
+
+// ====================================================
+// REAL-TIME SIMULATION
+// ====================================================
+let tickerInterval;
+function startLiveTicker(){
+  tickerInterval=setInterval(()=>{
+    const messages=[
+      '↑ Revenue forecast updated: +0.2% signal detected',
+      '⚡ Model retrained with 47 new data points',
+      '✦ Seasonal adjustment applied — Q4 confidence: 94%',
+      '◈ XGBoost validation score improved to 0.926',
+      '⟁ Demand pattern shift detected in western region',
+    ];
+    const msg=messages[Math.floor(Math.random()*messages.length)];
+    showNotification(msg);
+  },18000);
+}
+
+// ====================================================
+// BOOT
+// ====================================================
+window.addEventListener('load',()=>{
+  // Build all static DOM content
+  buildInsights();
+  buildHeatmap();
+  buildModelLeaderboard();
+  buildAnomalyFeed();
+  buildConfidenceMeters();
+  buildScenarioSliders();
+
+  // Init sparklines with slight delay for layout
+  setTimeout(()=>{
+    drawSparkline('spark1',[1.62,1.74,1.81,2.01,2.14,2.31,2.45,2.52,2.68,2.84],'#6c63ff');
+    drawSparkline('spark2',[72,75,79,81,83,85,84,86,87,87.2],'#00ff88');
+    drawSparkline('spark3',[18,19,20,21,21.8,22.5,23,23.2,23.5,23.6],'#ff6b9d');
+    drawSparkline('spark4',[45,52,48,38,32,28,22,20,18,15],'#ffaa00');
+    initMainForecastChart();
+  },200);
+
+  startLiveTicker();
+
+  // Greet with initial notification
+  setTimeout(()=>showNotification('✦ NexusIQ online — all models active · 91% avg confidence'),1000);
+});
+</script>
+</body>
+</html>
